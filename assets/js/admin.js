@@ -31,7 +31,8 @@
     editingId = null,
     profileId = null,
     noticeMember = "",
-    noticeTemplate = "soon";
+    noticeTemplate = "soon",
+    menuOpen = false;
   const nav = [
     ["dashboard", "R", "Resumen"],
     ["members", "S", "Socios"],
@@ -40,8 +41,15 @@
     ["notices", "N", "Notificaciones"],
   ];
   function render() {
-    if (!sessionStorage.getItem("cultura-admin")) return renderLogin();
-    app.innerHTML = `<div class="admin-shell"><aside class="sidebar"><a class="brand" href="/admin"><span class="brand-mark">C</span><span class="brand-copy">CULTURA GYM<small>GESTIÓN DEPORTIVA</small></span></a><div class="nav-label">Administración</div><nav>${nav.map(([id, icon, label]) => `<a href="#${id}" class="nav-link ${section === id ? "active" : ""}" data-section="${id}" aria-label="${label}"><span class="nav-icon">${icon}</span><span>${label}</span></a>`).join("")}</nav><div class="sidebar-bottom">Sistema de gestión<br>Datos guardados en este navegador</div></aside><main class="admin-main"><header class="topbar"><div class="topbar-title">${nav.find((x) => x[0] === section)?.[2] || "Gestión"}</div><div class="user-chip"><span class="avatar">CG</span><span class="user-name">Recepción</span><button class="btn ghost small" data-action="logout">Salir</button></div></header><div class="content">${renderSection()}</div></main></div><div id="modal-root"></div>`;
+    if (!sessionStorage.getItem("cultura-admin")) {
+      document.body.classList.remove("menu-open");
+      return renderLogin();
+    }
+    document.body.classList.toggle(
+      "menu-open",
+      menuOpen && window.matchMedia("(max-width: 760px)").matches,
+    );
+    app.innerHTML = `<div class="admin-shell"><aside id="admin-sidebar" class="sidebar ${menuOpen ? "open" : ""}" aria-label="Navegación de administración"><a class="brand" href="/admin"><span class="brand-mark">C</span><span class="brand-copy">CULTURA GYM<small>GESTIÓN DEPORTIVA</small></span></a><div class="nav-label">Administración</div><nav>${nav.map(([id, icon, label]) => `<a href="#${id}" class="nav-link ${section === id ? "active" : ""}" data-section="${id}" aria-label="${label}"><span class="nav-icon">${icon}</span><span>${label}</span></a>`).join("")}</nav><div class="sidebar-bottom">Sistema de gestión<br>Datos guardados en este navegador</div></aside><button class="sidebar-scrim" type="button" data-action="close-menu" aria-label="Cerrar menú"></button><main class="admin-main"><header class="topbar"><div class="topbar-start"><button class="mobile-menu" type="button" data-action="toggle-menu" aria-label="${menuOpen ? "Cerrar" : "Abrir"} menú de navegación" aria-expanded="${menuOpen}" aria-controls="admin-sidebar"><span class="burger-icon" aria-hidden="true"></span></button><div class="topbar-title">${nav.find((x) => x[0] === section)?.[2] || "Gestión"}</div></div><div class="user-chip"><span class="avatar">CG</span><span class="user-name">Recepción</span><button class="btn ghost small" data-action="logout">Salir</button></div></header><div class="content">${renderSection()}</div></main></div><div id="modal-root"></div>`;
   }
   function renderLogin() {
     app.innerHTML = `<main class="login-screen"><form class="login-card" id="login-form"><div class="brand"><span class="brand-mark">C</span><span>CULTURA GYM</span></div><div class="eyebrow">Panel administrativo</div><h1>Bienvenido de nuevo</h1><p>Ingresá para gestionar el gimnasio.</p><div class="field"><label for="username">Usuario o correo</label><input id="username" name="username" autocomplete="username" required placeholder="recepcion"></div><div class="field"><label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••"></div><div id="login-error"></div><button class="btn" type="submit">Iniciar sesión</button><div class="demo-hint"><b>Acceso de demostración</b><br>Usuario: <b>recepcion</b> · Contraseña: <b>cultura2025</b></div><div class="login-footer">Prototipo local · No hay cuentas reales conectadas</div></form></main>`;
@@ -301,6 +309,7 @@
     setTimeout(() => el.remove(), 2800);
   }
   function goSection(id) {
+    menuOpen = false;
     section = id;
     query = "";
     filter = "Todos";
@@ -318,6 +327,18 @@
     const button = event.target.closest("[data-action]");
     if (!button) return;
     const { action, id } = button.dataset;
+    if (action === "toggle-menu") {
+      menuOpen = !menuOpen;
+      render();
+      document.querySelector(".mobile-menu")?.focus();
+      return;
+    }
+    if (action === "close-menu") {
+      menuOpen = false;
+      render();
+      document.querySelector(".mobile-menu")?.focus();
+      return;
+    }
     if (action === "logout") {
       sessionStorage.removeItem("cultura-admin");
       render();
@@ -385,6 +406,19 @@
         sort = key;
         sortDir = 1;
       }
+      render();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuOpen) {
+      menuOpen = false;
+      render();
+      document.querySelector(".mobile-menu")?.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (!window.matchMedia("(max-width: 760px)").matches && menuOpen) {
+      menuOpen = false;
       render();
     }
   });
